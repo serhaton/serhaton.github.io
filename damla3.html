@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Damla Çarpıştırma Düzeneği</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atölye defteri, net ve uygulamalı
+   IDEA: karanlık stüdyoda çalışan düzenek, ağır çekimde
+   PICTURE: valf, iki damla, yükselen jet, çarpışma, flaş ve lamba; zaman çizelgesiyle eşli
+   COLOUR and TYPE: koyu petrol yeşili sahne, su camgöbeği, valf/flaş mercan; Archivo + Inter
+   LAYOUT: sahne + ayarlar ilk ekranda, ardından zaman çizelgesi, bağlantı, malzeme, adımlar, kod */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#10211f,#e3eeec);--mut:light-dark(#4d615e,#9db3af);--line:light-dark(#d9e4e2,#22383a);--stage:#0d3238;--stage2:#0a262b;--water:#5fd6e8;--coral:#ff6b4a;--led:#ffd84a;--card:light-dark(#f2f7f6,#122125)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}code,pre{font-family:"JetBrains Mono",monospace;font-size:13.5px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--stage);color:#e6f4f2}
+.hero h1{font-size:clamp(30px,4.4vw,48px);color:#fff}
+.hero .lead{max-width:62ch;color:#b9d6d2;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.scene{position:relative;background:var(--stage2);border-radius:14px;aspect-ratio:6/5;overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{background:#0a262b;border-radius:14px;padding:20px}
+.ctl{margin:0 0 16px}.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.ctl output{font-family:"JetBrains Mono",monospace;color:var(--water);white-space:nowrap}
+.ctl small{display:block;color:#8fb3ae;font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--water);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+.go{background:var(--coral);color:#1b0a05}.ghost{background:#163f46;color:#e6f4f2}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:10px;background:#123a40;font-size:15px}
+.verdict b{color:var(--led)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats div{background:#123a40;border-radius:10px;padding:10px}.stats span{display:block;font-size:13px;color:#8fb3ae}
+.stats strong{font:700 20px Archivo,sans-serif;white-space:nowrap}
+.note{font-size:13px;color:#8fb3ae;margin-top:10px}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <h1>İki damlayı havada çarpıştıran Arduino düzeneği</h1>
+  <p class="lead">Düğmeye bir kez basılır: valf ilk damlayı bırakır, ayarlanan süre sonra ikincisini. İlk damlanın yüzeyden sıçrattığı jet ile ikinci damla havada buluşur. Lamba yalnızca "deklanşöre bas" uyarısıdır ve çarpışmadan sizin tepki süreniz ile makinenin gecikmesi kadar önce yanar. Lambayı görüp bastığınızda makine, üstündeki flaşla birlikte tam çarpışma anında çeker. Arduino flaşa ya da makineye bağlı değildir. Aşağıdaki sahne ağır çekimde oynar; ayarları değiştirip çarpışmanın nerede olduğunu görebilirsiniz.</p>
+  <div class="grid">
+   <div class="scene"><svg id="sc" viewBox="0 0 600 500" role="img" aria-label="Düzenek animasyonu"></svg></div>
+   <div class="panel">
+    <div class="ctl"><label for="h">Valf ucu – su yüzeyi yüksekliği <output id="ho"></output></label><input id="h" type="range" min="20" max="80" value="45"><small>Yükseklik düşüş süresini belirler.</small></div>
+    <div class="ctl"><label for="d">Damla boyu (valf açık kalma) <output id="do"></output></label><input id="d" type="range" min="5" max="60" value="25"><small>Pot A0 · komut <code>d 25</code></small></div>
+    <div class="ctl"><label for="g">İki damla arası <output id="go"></output></label><input id="g" type="range" min="30" max="250" value="90"><small>Pot A1 · komut <code>g 90</code> · deneme yanılmayla bulunur</small></div>
+    <div class="ctl"><label for="f">Hedef çekim anı (1. damladan) <output id="fo"></output></label><input id="f" type="range" min="100" max="700" value="377"><small>Pot A2 · komut <code>h 377</code></small></div>
+    <div class="ctl"><label for="k">Tepki süreniz <output id="ko"></output></label><input id="k" type="range" min="100" max="400" value="220"><small>Komut <code>t</code> ile ölçülür, kalıcı kaydedilir</small></div>
+    <div class="ctl"><label for="c">Makinenin deklanşör gecikmesi <output id="co"></output></label><input id="c" type="range" min="0" max="150" value="60"><small>Basıştan flaşın patlamasına kadar · komut <code>c 60</code> · aynasız ~30–60, DSLR ~50–120 ms</small></div>
+    <div class="btns"><button class="go" id="play">Çekimi oynat</button><button class="ghost" id="fit">Hedefi çarpışmaya ayarla</button></div>
+    <div class="verdict" id="vd"></div>
+    <div class="stats"><div><span>Düşüş süresi</span><strong id="sFall"></strong></div><div><span>Çarpışma anı</span><strong id="sHit"></strong></div><div><span>Lamba yanar</span><strong id="sLamp"></strong></div></div>
+    <p class="note">Sahne 40× ağır çekimde oynar. Basitleştirilmiş fizik modeli: hava direnci yok, jet 1 m/s ile yükselir. Gerçek değerleri düzenekte deneyerek bulacaksınız; model başlangıç noktası verir.</p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+.tl{position:relative;min-height:230px;background:var(--card);border-radius:14px}
+.tl svg{position:absolute;inset:0;width:100%;height:100%}
+.warn{border-inline-start:4px solid var(--coral);background:var(--card);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:22px;max-width:80ch}
+</style>
+<section class="band"><div class="wrap">
+ <h2>Zaman çizelgesi: lamba, çekimden tepki + makine gecikmesi kadar önce yanar</h2>
+ <p class="mut" style="max-width:70ch">Tüm zamanlar 1. damladan sayılır. Lamba anı = hedef − tepki − makine gecikmesi. Bu değer sıfırın altına düşerse (lamba ilk damladan önce yanmalıysa) Arduino damlaları o kadar geciktirir, sıra yine doğru kalır. Çizelge yukarıdaki ayarlarla birlikte güncellenir.</p>
+ <div class="tl"><svg id="tl"></svg></div>
+ <div class="warn"><b>Elle çekimde isabet bir olasılık meselesidir.</b> Tepki süreniz denemeden denemeye 20–40 ms oynar, çarpışma ise birkaç milisaniye sürer. Arka arkaya çok kare çekin; fotoğraf hep erken çıkıyorsa seri monitörde <code>+</code> (lamba 5 ms geç yanar), hep geç çıkıyorsa <code>-</code> yazın. Flaşı en düşük güçte kullanmak ışık süresini kısaltır ve görüntüyü keskinleştirir. Netlemeyi önceden sabitleyin ki makine basınca netleme aramasın; aksi halde gecikme her karede değişir.</div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td:first-child{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.wires{min-height:340px;position:relative;background:var(--card);border-radius:14px;margin-bottom:18px}
+.wires svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>İki devre: valf ve lamba</h2>
+ <div class="wires"><svg viewBox="0 0 900 340" id="wr" role="img" aria-label="Bağlantı şeması"></svg></div>
+ <div class="two">
+  <div>
+   <h3>Arduino pinleri</h3>
+   <table class="stack"><thead><tr><th>Pin</th><th>Bağlanan</th><th>Not</th></tr></thead><tbody id="pins"></tbody></table>
+  </div>
+  <div>
+   <h3>Malzeme listesi</h3>
+   <table class="stack"><thead><tr><th>Adet</th><th>Parça</th><th>Neden</th></tr></thead><tbody id="bom"></tbody></table>
+  </div>
+ </div>
+</div></section>
+
+<style>
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px;max-width:820px}
+ol.steps li{counter-increment:s;position:relative;padding-inline-start:52px}
+ol.steps li::before{content:counter(s);position:absolute;inset-inline-start:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--stage);color:var(--water);display:grid;place-items:center;font:700 16px Archivo,sans-serif}
+ol.steps b{display:block}
+</style>
+<section class="band" style="background:var(--card)"><div class="wrap">
+ <h2>Kurulum ve ilk çekim</h2>
+ <ol class="steps" id="steps"></ol>
+</div></section>
+
+<style>
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+pre.code{background:#0a1d20;color:#d6ecea;padding:18px;border-radius:12px;max-height:620px;line-height:1.5;margin:0}
+.copy{background:var(--stage);color:#fff}
+</style>
+<section class="band"><div class="wrap">
+ <div class="codehead"><h2 style="margin:0">Arduino kodu</h2><button class="copy" id="cp">Kodu kopyala</button></div>
+ <p class="mut">Dosya adı <code>damla_carpistirma.ino</code>, Arduino Uno veya Nano. Seri monitör 115200 baud.</p>
+ <pre class="code"><code id="code">/*
+  DAMLA ÇARPIŞTIRMA FOTOĞRAFI KONTROLCÜSÜ  (Arduino Uno / Nano)
+  -----------------------------------------------------------------
+  Düğmeye bir kez basılınca tek seferlik çekim yapar:
+    1) Solenoid valfi açıp 1. damlayı bırakır
+    2) Ayarlanan ARALIK (ms) sonra 2. damlayı bırakır
+    3) LAMBA, çekim anından (HEDEF) senin TEPKİ süren + makinenin
+       deklanşör gecikmesi kadar ÖNCE yanar. Lambayı görüp deklanşöre
+       bastığında makine tam çarpışma anında çeker.
+
+  Zaman hesabı (hepsi 1. damladan itibaren):
+      lamba anı = HEDEF - TEPKİ - MAKİNE GECİKMESİ
+  Lamba anı 0'dan küçük çıkarsa (yani lambanın 1. damladan önce yanması
+  gerekirse) kod damlaları o kadar geciktirir; sıra hep doğru kalır.
+
+  Tepki süreni ölçmek için seri monitöre "t" yaz: lamba rastgele bir anda
+  yanar, sen düğmeye basarsın. 5 denemenin ortalaması TEPKİ olarak kaydedilir.
+
+  Flaş makinenin üstündedir ve deklanşörle birlikte patlar; Arduino'nun
+  flaşa ya da makineye bağlantısı yoktur. Lamba sadece "deklanşöre bas"
+  uyarısıdır.
+
+  Ayar yolları:
+    - 3 potansiyometre: A0 damla boyu, A1 damla aralığı, A2 hedef (çekim) anı
+    - Seri monitör (115200 baud):
+        d 25   -&gt; damla açılma süresi 25 ms
+        g 90   -&gt; iki damla arası 90 ms
+        h 377  -&gt; hedef çekim anı 377 ms (1. damladan itibaren)
+        k 220  -&gt; tepki süren 220 ms
+        c 60   -&gt; makinenin deklanşör gecikmesi 60 ms
+        + / -  -&gt; lambayı 5 ms geç / erken yak (deneme yanılma ince ayarı)
+        t      -&gt; tepki süresi testi (5 deneme)
+        pot    -&gt; potansiyometreleri tekrar devreye al
+        r      -&gt; çekimi başlat (düğmeye basmakla aynı)
+        ?      -&gt; ayarları yaz
+      Seriden d/g/h girildiğinde potlar devre dışı kalır.
+
+  İKİ DEVRE VAR:
+    DEVRE 1 - VALF: komut gelince valfi seçilen aralıkla iki kez açıp kapatır.
+      D8  -&gt; 220Ω -&gt; IRLZ44N gate (gate-&gt;GND 10k)
+      12V+ -&gt; valf -&gt; MOSFET drain, source -&gt; GND
+      1N4007 valf uçlarına ters (çizgili uç 12V+ tarafına)
+    DEVRE 2 - LAMBA: belirlenen süre sonra "deklanşöre bas" lambasını yakar.
+      Seçenek A (küçük LED): D7 -&gt; 220Ω -&gt; LED -&gt; GND
+      Seçenek B (parlak 12V lamba/LED şerit): D7 -&gt; 220Ω -&gt; 2. IRLZ44N gate
+                (gate-&gt;GND 10k), 12V+ -&gt; lamba -&gt; drain, source -&gt; GND
+      Kod iki seçenekte de aynıdır. Röle kullanma: 5-15 ms gecikme ekler.
+    Ortak: D2 başlat düğmesi (diğer ucu GND), A0/A1/A2 10k potlar
+           (kenarlar 5V ve GND). Arduino GND ile 12V adaptör GND birleşik.
+*/
+
+#include &lt;EEPROM.h&gt;
+
+// ---------------- Pinler ----------------
+const uint8_t PIN_BUTON     = 2;
+const uint8_t PIN_VALF      = 8;
+const uint8_t PIN_LAMBA     = 7;
+const uint8_t PIN_POT_DAMLA  = A0;
+const uint8_t PIN_POT_ARALIK = A1;
+const uint8_t PIN_POT_HEDEF  = A2;
+
+// Pot aralıkları (ms)
+const int DAMLA_MIN = 5,   DAMLA_MAX = 60;
+const int ARALIK_MIN = 0,  ARALIK_MAX = 250;
+const int HEDEF_MIN = 100, HEDEF_MAX = 700;
+
+// Zamanlama sabitleri (ms)
+const unsigned long LAMBA_SURE     = 400;  // lamba ne kadar yanık kalsın
+const unsigned long KILIT_SURE     = 2000; // iki çekim arası (su sakinleşsin)
+const unsigned long DEBOUNCE       = 30;
+
+// ---------------- Ayarlar ----------------
+int damlaMs  = 25;   // valfin her damla için açık kaldığı süre
+int aralikMs = 90;   // 1. ve 2. damla başlangıçları arası
+int hedefMs  = 377;  // çarpışma (çekim) anı, 1. damladan itibaren
+int tepkiMs  = 220;  // senin tepki süren (t testiyle ölç)
+int makineMs = 60;   // deklanşöre basıştan flaşın patlamasına kadar makinenin gecikmesi (aynasız ~30-60, DSLR ~50-120)
+int duzeltMs = 0;    // +/- ile yapılan ince ayar (lambaya eklenir)
+bool potAktif = true;
+
+unsigned long sonCekim = 0;
+String satir;
+
+// ---------------- EEPROM (tepki, makine, düzeltme kalıcı olsun) ----------------
+struct Kayit { uint16_t imza; int tepki; int makine; int duzelt; };
+const uint16_t IMZA = 0xD401;
+
+void kaydet() { Kayit k = {IMZA, tepkiMs, makineMs, duzeltMs}; EEPROM.put(0, k); }
+void yukle()  {
+  Kayit k; EEPROM.get(0, k);
+  if (k.imza == IMZA) { tepkiMs = k.tepki; makineMs = k.makine; duzeltMs = k.duzelt; }
+}
+
+// ---------------- Yardımcılar ----------------
+int potOku(uint8_t pin, int lo, int hi) {
+  long t = 0;
+  for (uint8_t i = 0; i &lt; 8; i++) t += analogRead(pin);
+  return map(t / 8, 0, 1023, lo, hi);
+}
+
+void potlariOku() {
+  if (!potAktif) return;
+  damlaMs  = potOku(PIN_POT_DAMLA,  DAMLA_MIN,  DAMLA_MAX);
+  aralikMs = potOku(PIN_POT_ARALIK, ARALIK_MIN, ARALIK_MAX);
+  hedefMs  = potOku(PIN_POT_HEDEF,  HEDEF_MIN,  HEDEF_MAX);
+}
+
+long lambaAni() {   // 1. damladan itibaren, negatif olabilir
+  return (long)hedefMs - tepkiMs - makineMs + duzeltMs;
+}
+
+void ayarlariYaz() {
+  Serial.print(F("Damla ")); Serial.print(damlaMs);
+  Serial.print(F(" | Aralik ")); Serial.print(aralikMs);
+  Serial.print(F(" | Hedef ")); Serial.print(hedefMs);
+  Serial.print(F(" | Tepki ")); Serial.print(tepkiMs);
+  Serial.print(F(" | Makine ")); Serial.print(makineMs);
+  Serial.print(F(" | Duzeltme ")); Serial.print(duzeltMs);
+  Serial.print(F(" =&gt; Lamba ")); Serial.print(lambaAni());
+  Serial.print(F(" ms | ")); Serial.println(potAktif ? F("pot") : F("seri"));
+}
+
+bool ayarlarGecerli() {
+  if (aralikMs &gt; 0 &amp;&amp; aralikMs &lt; damlaMs + 3) {
+    aralikMs = damlaMs + 3;
+    Serial.println(F("! Aralik damla suresinden kisaydi, duzeltildi."));
+  }
+  if (hedefMs &lt;= aralikMs + damlaMs) {
+    Serial.println(F("! Hedef an cok erken, 2. damla henuz dusmedi. Iptal."));
+    return false;
+  }
+  return true;
+}
+
+// ---------------- Çekim ----------------
+// Olaylar tek bir başlangıç anına göre planlanır, sıraları ne olursa olsun
+// (lamba damlalardan önce de olabilir) mikro saniye hassasiyetinde tetiklenir.
+void cekimYap() {
+  potlariOku();
+  if (!ayarlarGecerli()) return;
+  Serial.print(F("&gt;&gt; Cekim  ")); ayarlariYaz();
+
+  long lamba = lambaAni();
+  long kaydir = (lamba &lt; 0) ? -lamba : 0;          // lamba 1. damladan önceyse damlaları geciktir
+  if (kaydir &gt; 0) {
+    Serial.print(F("   Lamba 1. damladan ")); Serial.print(kaydir);
+    Serial.println(F(" ms once yanacak (damlalar geciktirildi)."));
+  }
+
+  // Olay zamanları (µs, başlangıçtan itibaren)
+  unsigned long tV1a = kaydir * 1000UL;
+  unsigned long tV1k = tV1a + damlaMs * 1000UL;
+  unsigned long tV2a = tV1a + aralikMs * 1000UL;
+  unsigned long tV2k = tV2a + damlaMs * 1000UL;
+  unsigned long tLmp = (unsigned long)(lamba + kaydir) * 1000UL;
+  unsigned long tLmpK = tLmp + LAMBA_SURE * 1000UL;
+  unsigned long tHdf = tV1a + hedefMs * 1000UL;
+  unsigned long tSon = max(tLmpK, tHdf + 150000UL);
+  bool ikiDamla = aralikMs &gt; 0;
+
+  bool v1a=0, v1k=0, v2a=!ikiDamla, v2k=!ikiDamla, la=0, lk=0;
+  unsigned long gercekLamba = 0;
+  unsigned long t0 = micros();
+  while (true) {
+    unsigned long t = micros() - t0;
+    if (!v1a &amp;&amp; t &gt;= tV1a) { digitalWrite(PIN_VALF, HIGH); v1a = 1; }
+    if (!v1k &amp;&amp; t &gt;= tV1k) { digitalWrite(PIN_VALF, LOW);  v1k = 1; }
+    if (!v2a &amp;&amp; t &gt;= tV2a) { digitalWrite(PIN_VALF, HIGH); v2a = 1; }
+    if (!v2k &amp;&amp; t &gt;= tV2k) { digitalWrite(PIN_VALF, LOW);  v2k = 1; }
+    if (!la  &amp;&amp; t &gt;= tLmp) { digitalWrite(PIN_LAMBA, HIGH); gercekLamba = t; la = 1; }
+    if (!lk  &amp;&amp; t &gt;= tLmpK){ digitalWrite(PIN_LAMBA, LOW);  lk = 1; }
+    if (t &gt;= tSon) break;
+  }
+
+  Serial.print(F("&lt;&lt; Tamam. Lamba 1. damladan "));
+  Serial.print(((long)gercekLamba - (long)tV1a) / 1000.0, 1);
+  Serial.println(F(" ms sonra yandi."));
+  Serial.println(F("   Fotograf erken cikti -&gt; '+' (lamba gec yansin) | gec cikti -&gt; '-' (erken yansin)"));
+  sonCekim = millis();
+}
+
+// ---------------- Tepki süresi testi ----------------
+void tepkiTesti() {
+  Serial.println(F("Tepki testi: lamba yaninca HEMEN dugmeye bas. 5 deneme."));
+  long toplam = 0; uint8_t gecerli = 0;
+  for (uint8_t i = 0; i &lt; 5; i++) {
+    delay(random(1500, 4000));
+    if (digitalRead(PIN_BUTON) == LOW) { Serial.println(F("  Erken bastin, tekrar.")); i--; delay(800); continue; }
+    digitalWrite(PIN_LAMBA, HIGH);
+    unsigned long t0 = millis();
+    while (digitalRead(PIN_BUTON) == HIGH &amp;&amp; millis() - t0 &lt; 1500) {}
+    unsigned long sure = millis() - t0;
+    digitalWrite(PIN_LAMBA, LOW);
+    if (sure &gt;= 1500) { Serial.println(F("  Basilmadi, sayilmadi.")); }
+    else { Serial.print(F("  ")); Serial.print(sure); Serial.println(F(" ms")); toplam += sure; gecerli++; }
+    while (digitalRead(PIN_BUTON) == LOW) {}
+    delay(200);
+  }
+  if (gecerli &gt;= 3) {
+    tepkiMs = toplam / gecerli;
+    kaydet();
+    Serial.print(F("Ortalama tepki: ")); Serial.print(tepkiMs); Serial.println(F(" ms (kaydedildi)."));
+    Serial.println(F("Not: Deklanşöre basarken tepki, bu testtekinden biraz farkli olabilir; '+'/'-' ile ince ayar yap."));
+  } else Serial.println(F("Yeterli deneme yok, tepki degismedi."));
+  sonCekim = millis();
+}
+
+// ---------------- Seri komutlar ----------------
+void komutIsle(String k) {
+  k.trim(); k.toLowerCase();
+  if (k.length() == 0) return;
+  if (k == "pot") { potAktif = true; potlariOku(); ayarlariYaz(); return; }
+  char c = k.charAt(0);
+  int deger = k.substring(1).toInt();
+  switch (c) {
+    case 'd': potlariOku(); damlaMs  = constrain(deger, DAMLA_MIN, DAMLA_MAX);   potAktif = false; break;
+    case 'g': potlariOku(); aralikMs = constrain(deger, ARALIK_MIN, ARALIK_MAX); potAktif = false; break;
+    case 'h': potlariOku(); hedefMs  = constrain(deger, HEDEF_MIN, HEDEF_MAX);   potAktif = false; break;
+    case 'k': tepkiMs  = constrain(deger, 50, 600); kaydet(); break;
+    case 'c': makineMs = constrain(deger, 0, 300);  kaydet(); break;
+    case '+': duzeltMs += 5; kaydet(); break;
+    case '-': duzeltMs -= 5; kaydet(); break;
+    case 't': tepkiTesti(); break;
+    case 'r': cekimYap(); return;
+    case '?': break;
+    default:  Serial.println(F("Komutlar: d g h k c &lt;ms&gt;, + -, t, pot, r, ?")); return;
+  }
+  ayarlariYaz();
+}
+
+// ---------------- Kurulum / Döngü ----------------
+void setup() {
+  pinMode(PIN_BUTON, INPUT_PULLUP);
+  pinMode(PIN_VALF, OUTPUT);       digitalWrite(PIN_VALF, LOW);
+  pinMode(PIN_LAMBA, OUTPUT);      digitalWrite(PIN_LAMBA, LOW);
+  randomSeed(analogRead(A5));
+
+  Serial.begin(115200);
+  yukle();
+  Serial.println(F("Damla kontrolcusu hazir - lamba yaninca deklansore bas."));
+  Serial.println(F("Komutlar: d g h k c &lt;ms&gt;, + -, t (tepki testi), pot, r, ?"));
+  potlariOku();
+  ayarlariYaz();
+
+  for (uint8_t i = 0; i &lt; 3; i++) {     // hazır sinyali
+    digitalWrite(PIN_LAMBA, HIGH); delay(120);
+    digitalWrite(PIN_LAMBA, LOW);  delay(120);
+  }
+}
+
+void loop() {
+  while (Serial.available()) {
+    char ch = Serial.read();
+    if (ch == '\n' || ch == '\r') { komutIsle(satir); satir = ""; }
+    else satir += ch;
+  }
+
+  static bool onceki = HIGH;
+  static unsigned long degisim = 0;
+  bool simdi = digitalRead(PIN_BUTON);
+  if (simdi != onceki) { degisim = millis(); onceki = simdi; }
+  if (simdi == LOW &amp;&amp; millis() - degisim &gt; DEBOUNCE) {
+    if (millis() - sonCekim &gt; KILIT_SURE) cekimYap();
+    else Serial.println(F("Bekle: su yuzeyi henuz sakinlesmedi."));
+    while (digitalRead(PIN_BUTON) == LOW) {}
+    degisim = millis();
+  }
+
+  static unsigned long sonYaz = 0;
+  static int eD = -1, eG = -1, eH = -1;
+  if (potAktif &amp;&amp; millis() - sonYaz &gt; 500) {
+    sonYaz = millis();
+    potlariOku();
+    if (abs(damlaMs - eD) &gt; 1 || abs(aralikMs - eG) &gt; 1 || abs(hedefMs - eH) &gt; 1) {
+      eD = damlaMs; eG = aralikMs; eH = hedefMs;
+      ayarlariYaz();
+    }
+  }
+}
+</code></pre>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const G=9.81,V0=1.0,SLOW=40;
+const S={h:45,d:25,g:90,f:377,k:220,c:60};
+const lampT=()=>S.f-S.k-S.c;
+const fmt=v=>v.toFixed(0)+' ms';
+
+function model(){
+  const H=S.h/100,T=Math.sqrt(2*H/G)*1000; // ms
+  let hit=null;
+  for(let t=T;t<T+2*V0/G*1000;t+=0.1){
+    const tau=(t-T)/1000, jet=V0*tau-0.5*G*tau*tau;
+    const t2=(t-S.g)/1000; if(t2<0) continue;
+    const y2=0.5*G*t2*t2; // düşülen mesafe
+    if(H-y2<=jet){hit=t;break}
+  }
+  return {H,T,hit};
+}
+
+/* --- sahne --- */
+const sc=$('sc');const TOP=118,SURF=420;
+sc.innerHTML=`
+<defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe4f2"/><stop offset="1" stop-color="#1f8fa3"/></linearGradient>
+<radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="gled"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient></defs>
+<rect x="60" y="20" width="10" height="440" fill="#2a5a61"/><rect x="40" y="455" width="230" height="12" rx="3" fill="#2a5a61"/>
+<rect x="60" y="40" width="200" height="8" fill="#2a5a61"/>
+<path d="M200 30 h80 l-6 58 h-68z" fill="#cfe9ee" opacity=".25" stroke="#9fd0d8"/>
+<path d="M207 50 h66 l-4 36 h-58z" fill="url(#gw)" opacity=".9"/>
+<text x="290" y="58" fill="#b9d6d2" font-size="14">Su kabı</text>
+<rect x="224" y="88" width="32" height="22" rx="3" fill="#ff6b4a" id="valve"/>
+<text x="266" y="104" fill="#ffb3a1" font-size="14">Solenoid valf 12 V</text>
+<rect x="236" y="110" width="8" height="10" fill="#9fd0d8"/>
+<rect x="150" y="${SURF}" width="180" height="32" rx="4" fill="url(#gw)" opacity=".85"/>
+<text x="340" y="444" fill="#b9d6d2" font-size="14">Su dolu kap</text>
+<line x1="240" y1="${TOP}" x2="240" y2="${SURF}" stroke="#ffffff" stroke-opacity=".08" stroke-dasharray="4 6"/>
+<g id="drops"></g>
+<path id="jet" fill="#7fe4f2"/><g id="burst"></g>
+<g transform="translate(470 250)"><rect x="-58" y="-34" width="96" height="62" rx="8" fill="#1d1d1d" stroke="#3b4a4c"/><rect x="-46" y="-46" width="30" height="14" rx="3" fill="#1d1d1d"/>
+<circle cx="-66" cy="-3" r="26" fill="#2b2b2b" stroke="#566" stroke-width="3"/><circle cx="-66" cy="-3" r="14" fill="#0f2a33"/>
+<text x="-40" y="52" fill="#b9d6d2" font-size="14">Fotoğraf makinesi</text></g>
+<g transform="translate(462 186)"><rect x="-8" y="0" width="16" height="22" fill="#3b4a4c"/><rect x="-26" y="-24" width="52" height="26" rx="4" fill="#3b4a4c"/><rect x="-30" y="-20" width="8" height="18" fill="#e9f1f0" id="flashHead"/>
+<text x="34" y="-6" fill="#b9d6d2" font-size="14">Flaş (makinede)</text></g>
+<g transform="translate(470 380)"><rect x="-40" y="-20" width="110" height="44" rx="6" fill="#1b5c66"/><text x="-30" y="7" fill="#e6f4f2" font-size="14">Arduino</text>
+<circle cx="52" cy="2" r="8" fill="#5a5320" id="led"/><circle cx="52" cy="2" r="22" fill="url(#gled)" id="ledGlow" opacity="0"/>
+<text x="10" y="44" fill="#b9d6d2" font-size="13">Lamba (D7)</text></g>
+<text x="372" y="150" fill="#ffd84a" font-size="16" font-weight="700" id="cue"></text>
+<circle cx="350" cy="225" r="200" fill="url(#gl)" id="flashLight" opacity="0"/>
+<text x="20" y="490" fill="#8fb3ae" font-size="13" id="clock">t = 0 ms</text>`;
+
+let anim=null,start=0;
+function drawAt(t){
+  const m=model(),pxm=(SURF-TOP)/m.H;
+  const drops=[];
+  const add=(t0)=>{const tt=(t-t0)/1000;if(tt<0)return;const y=TOP+0.5*G*tt*tt*pxm;if(y<SURF-4&&!(m.hit&&t>=m.hit&&t0===S.g))drops.push(`<ellipse cx="240" cy="${y.toFixed(1)}" rx="6" ry="${(6+Math.min(S.d,60)/12).toFixed(1)}" fill="#bff2fa"/>`)};
+  add(0);add(S.g);
+  $('drops').innerHTML=drops.join('');
+  const tau=(t-m.T)/1000;let jh=0;
+  if(tau>0&&tau<2*V0/G){jh=(V0*tau-0.5*G*tau*tau)*pxm}
+  if(m.hit&&t>=m.hit){const th=(m.hit-m.T)/1000;jh=Math.min(jh,(V0*th-0.5*G*th*th)*pxm)}
+  $('jet').setAttribute('d',jh>1?`M232 ${SURF} Q240 ${SURF-jh*0.6} 240 ${SURF-jh} Q240 ${SURF-jh*0.6} 248 ${SURF}Z`:'');
+  let b='';
+  if(m.hit&&t>=m.hit&&t<m.hit+60){const th=(m.hit-m.T)/1000,yh=SURF-(V0*th-0.5*G*th*th)*pxm,k=(t-m.hit)/60,r=10+k*40;
+    b=`<ellipse cx="240" cy="${yh.toFixed(1)}" rx="${r.toFixed(1)}" ry="${(r*0.28).toFixed(1)}" fill="#bff2fa" opacity="${(1-k*0.7).toFixed(2)}"/>`}
+  $('burst').innerHTML=b;
+  const vOpen=(t>=0&&t<S.d)||(t>=S.g&&t<S.g+S.d);
+  $('valve').setAttribute('fill',vOpen?'#ffd0c4':'#ff6b4a');
+  const fl=t>=S.f&&t<S.f+25;
+  $('flashLight').setAttribute('opacity',fl?1:0);$('flashHead').setAttribute('fill',fl?'#fff':'#e9f1f0');
+  const L=lampT(),on=t>=L&&t<L+400;$('cue').textContent=t>=L&&t<S.f?'Deklanşöre bas!':(t>=S.f&&t<S.f+60?'Çekildi':'');
+  $('led').setAttribute('fill',on?'#ffd84a':'#5a5320');$('ledGlow').setAttribute('opacity',on?1:0);
+  $('clock').textContent='t = '+Math.max(0,t).toFixed(0)+' ms';
+}
+function play(){cancelAnimationFrame(anim);start=performance.now();
+  const m=model(),end=Math.max(S.f,(m.hit||m.T+S.g))+250,t0=Math.min(0,lampT())-80;
+  const step=now=>{const t=(now-start)/SLOW+t0;drawAt(t);if(t<end)anim=requestAnimationFrame(step)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){drawAt(m.hit||S.f);return}
+  anim=requestAnimationFrame(step)}
+
+/* --- zaman çizelgesi --- */
+const tl=$('tl');
+function drawTL(){
+  const W=tl.clientWidth,H=tl.clientHeight,m=model(),narrow=W<520;
+  const lt=lampT(),b0=Math.min(0,lt)-20,end=Math.max(S.f,m.hit||0,m.T+S.g)+60,L=narrow?70:130,R=W-20,x=t=>L+(R-L)*(t-b0)/(end-b0);
+  const rows=[['Valf',30],['Damlalar',80],['Lamba',130],['Çekim',180]];
+  let s=rows.map(([n,y])=>`<text x="12" y="${y+5}" font-size="13" fill="currentColor">${narrow?n.split(' ')[0]:n}</text><line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".15"/>`).join('');
+  const box=(a,b,y,c)=>`<rect x="${x(a)}" y="${y-10}" width="${Math.max(3,x(b)-x(a))}" height="20" rx="3" fill="${c}"/>`;
+  s+=box(0,S.d,30,'#ff6b4a')+box(S.g,S.g+S.d,30,'#ff6b4a');
+  s+=`<line x1="${x(0)}" y1="80" x2="${x(m.T)}" y2="80" stroke="#1f8fa3" stroke-width="3"/><line x1="${x(S.g)}" y1="88" x2="${x(m.T+S.g)}" y2="88" stroke="#5fd6e8" stroke-width="3"/>`;
+  s+=`<text x="${x(m.T)+4}" y="74" font-size="12" fill="currentColor">1. yüzeye</text>`;
+  if(m.hit)s+=`<line x1="${x(m.hit)}" x2="${x(m.hit)}" y1="14" y2="200" stroke="#5fd6e8" stroke-dasharray="3 4"/><text x="${Math.min(x(m.hit)+4,R-90)}" y="214" font-size="12" fill="currentColor">çarpışma ${m.hit.toFixed(0)} ms</text>`;
+  s+=box(lt,lt+40,130,'#e0b400');
+  s+=`<line x1="${x(lt)}" y1="152" x2="${x(S.f)}" y2="152" stroke="currentColor" stroke-opacity=".5"/><text x="${x(lt)+4}" y="166" font-size="12" fill="currentColor">${narrow?'':'tepki + makine '}${S.k+S.c} ms</text>`;
+  s+=box(S.f-1.5,S.f+1.5,180,'#ff6b4a');
+  const ticks=(narrow?[0,.5]:[0,.25,.5,.75]).map(q=>b0+(end-b0)*q);
+  s+=ticks.map(t=>`<text x="${x(t)}" y="${H-6}" font-size="12" fill="currentColor" text-anchor="start">${t.toFixed(0)} ms</text>`).join('');
+  tl.innerHTML=s;tl.style.color=getComputedStyle(document.body).color;
+}
+const ro=new ResizeObserver(drawTL);ro.observe(tl);
+
+function update(){
+  for(const k of ['h','d','g','f','k','c'])S[k]=+$(k).value;
+  $('ho').textContent=S.h+' cm';$('do').textContent=fmt(S.d);$('go').textContent=fmt(S.g);$('fo').textContent=fmt(S.f);$('ko').textContent=fmt(S.k);$('co').textContent=fmt(S.c);$('sLamp').textContent=fmt(lampT());
+  const m=model();$('sFall').textContent=fmt(m.T);$('sHit').textContent=m.hit?fmt(m.hit):'yok';
+  let v;
+  if(!m.hit)v='Bu ayarla damlalar <b>buluşmuyor</b>: ikinci damla jet sönünce geliyor. Aralığı kısaltın.';
+  else{const e=S.f-m.hit;v=(Math.abs(e)<=3?'<b>Hedef çarpışmaya denk.</b>':`Hedef çarpışmadan <b>${Math.abs(e).toFixed(0)} ms ${e<0?'erken':'geç'}</b>. Önerilen hedef: ${m.hit.toFixed(0)} ms.`)+` Lamba ${lampT()<0?'1. damladan '+(-lampT())+' ms önce':lampT()+' ms’de'} yanar.`}
+  $('vd').innerHTML=v;drawTL();drawAt(m.hit||S.f);
+}
+for(const k of ['h','d','g','f','k','c'])$(k).addEventListener('input',update);
+$('play').addEventListener('click',play);
+$('fit').addEventListener('click',()=>{const m=model();if(m.hit){$('f').value=Math.round(m.hit);update();play()}});
+
+/* --- bağlantı şeması --- */
+$('wr').innerHTML=`<g font-family="Inter" font-size="14" fill="currentColor">
+<rect x="10" y="10" width="430" height="320" rx="12" fill="none" stroke="#ff6b4a" stroke-opacity=".5"/>
+<text x="26" y="38" font-weight="700" font-size="16" fill="#ff6b4a">Devre 1 · Valf</text>
+<text x="26" y="58" font-size="12" opacity=".75">İki kez açıp kapatır, aralık potla ayarlanır</text>
+<rect x="26" y="80" width="110" height="44" rx="6" fill="#1b5c66"/><text x="40" y="107" fill="#fff">Arduino D8</text>
+<rect x="176" y="80" width="120" height="44" rx="6" fill="none" stroke="currentColor"/><text x="190" y="100">IRLZ44N</text><text x="190" y="116" font-size="11" opacity=".7">220Ω gate, 10k→GND</text>
+<rect x="176" y="170" width="120" height="44" rx="6" fill="none" stroke="#ff6b4a" stroke-width="2"/><text x="190" y="190">Solenoid valf</text><text x="190" y="206" font-size="11" opacity=".7">+ 1N4007 ters</text>
+<rect x="320" y="170" width="104" height="44" rx="6" fill="none" stroke="currentColor"/><text x="332" y="197">12 V adaptör</text>
+<path d="M136 102 H176" stroke="#ff6b4a" stroke-width="2"/><path d="M236 124 V170" stroke="#ff6b4a" stroke-width="2"/><path d="M296 192 H320" stroke="#ff6b4a" stroke-width="2"/>
+<text x="26" y="262" font-size="12" opacity=".75">Düğme D2 → GND · Potlar A0 A1 A2 (5V–orta–GND)</text>
+<text x="26" y="282" font-size="12" opacity=".75">12 V yalnızca valfe, GND’ler ortak</text>
+<rect x="460" y="10" width="430" height="320" rx="12" fill="none" stroke="#e0b400" stroke-opacity=".6"/>
+<text x="476" y="38" font-weight="700" font-size="16" fill="#e0b400">Devre 2 · Lamba</text>
+<text x="476" y="58" font-size="12" opacity=".75">Belirlenen süre sonra “deklanşöre bas” uyarısı</text>
+<rect x="476" y="80" width="110" height="44" rx="6" fill="#1b5c66"/><text x="490" y="107" fill="#fff">Arduino D7</text>
+<text x="620" y="96" font-weight="600">A · küçük LED</text>
+<rect x="620" y="104" width="250" height="34" rx="6" fill="none" stroke="#e0b400" stroke-width="2"/><text x="632" y="126">220Ω → LED → GND</text>
+<text x="620" y="178" font-weight="600">B · parlak 12 V lamba / LED şerit</text>
+<rect x="620" y="186" width="250" height="52" rx="6" fill="none" stroke="#e0b400" stroke-width="2"/><text x="632" y="206">220Ω → 2. IRLZ44N gate</text><text x="632" y="226" font-size="12" opacity=".75">12V+ → lamba → drain, source → GND</text>
+<path d="M586 102 H600 V121 H620 M600 121 V212 H620" stroke="#e0b400" stroke-width="2" fill="none"/>
+<text x="476" y="282" font-size="12" opacity=".75">Kod iki seçenekte aynı. Röle kullanmayın:</text>
+<text x="476" y="300" font-size="12" opacity=".75">5–15 ms gecikme ekler ve her seferinde oynar.</text></g>`;
+
+const pins=[['D2','Başlat düğmesi','Diğer ucu GND, dahili pull-up'],['D7','Devre 2: lamba','LED (220Ω) veya 2. MOSFET ile 12 V lamba'],['D8','Devre 1: valf MOSFET gate','Valfi 12 V ile sürer'],['A0','Pot: damla boyu','5–60 ms'],['A1','Pot: damla aralığı','0–250 ms'],['A2','Pot: hedef çekim anı','100–700 ms']];
+$('pins').innerHTML=pins.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const bom=[['1','Arduino Uno veya Nano','Zamanlama beyni'],['1','12 V solenoid valf (NC, 1/4", su için)','Damlayı keser ve bırakır'],['1','12 V 1–2 A adaptör','Valf beslemesi'],['1','IRLZ44N MOSFET + 220Ω + 10k','5 V pinle 12 V valfi sürmek için'],['1','1N4007 diyot','Valf kapanınca oluşan ters gerilimi söndürür'],['1','Makinenin üstüne takılan flaş','Deklanşörle birlikte patlar, görüntüyü dondurur'],['3','10k potansiyometre','Süreleri elle ayarlamak için'],['1','Buton + LED + 220Ω','Başlatma ve uyarı lambası (seçenek A)'],['1','İsteğe bağlı: 2. IRLZ44N + 12 V lamba veya LED şerit','Daha parlak uyarı lambası (seçenek B)'],['1','Su kabı, hortum, sehpa/stand, altta su dolu tepsi','Mekanik düzen'],['–','İsteğe bağlı: guar gum veya ksantan, gıda boyası','Daha kalın ve renkli damlalar']];
+$('bom').innerHTML=bom.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const steps=[['Mekaniği kurun','Kabı standa sabitleyin, valfi altına bağlayın. Valf ucu ile alttaki su yüzeyi arası 40–50 cm iyi bir başlangıç. Kabın su seviyesini sabit tutun; basınç değişirse damla boyu değişir.'],['Elektroniği bağlayın','Önce Devre 1’i (valf) kurun ve r komutuyla iki damla düştüğünü görün, sonra Devre 2’yi (lamba) ekleyin. 12 V yalnızca valfe (ve seçenek B’de lambaya) gider, tüm GND uçları birleştirilir. Diyotu valf uçlarına ters bağlamayı unutmayın.'],['Kodu yükleyin','Arduino IDE’de kodu açın, kart Uno/Nano, yükleyin. Seri monitörü 115200 baudda açın; lamba üç kez yanıp sönerse hazır.'],['Netlemeyi ayarlayın','Damlanın düştüğü hatta bir kalem tutun, makineyi ona netleyin ve otomatik netlemeyi kapatın; yoksa makine basınca netleme arar ve gecikme artar. f/8–f/11, ISO 200–400, flaş en düşük güçte.'],['Tepki sürenizi ölçün','Seri monitöre t yazın. Lamba rastgele bir anda yanar, siz düğmeye basarsınız; 5 denemenin ortalaması kaydedilir. Makine gecikmesini c ile girin (bilmiyorsanız 60 ile başlayın).'],['Tek damlayla başlayın','Aralığı 0 yapın (komut g 0), hedefi düşüş süresinin biraz üstüne getirin ve lambayı görünce çekerek ilk damlanın sıçramasını yakalayın.'],['İkinci damlayı ekleyin','Aralığı 70–100 ms civarına getirin. Fotoğrafta ikinci damla jetin üstündeyse aralığı kısaltın, jet yere inmişse uzatın.'],['İnce ayar','Fotoğraf hep erken çıkıyorsa + (lamba 5 ms geç yanar), hep geç çıkıyorsa – yazın; düzeltme kalıcı kaydedilir. Çok kare çekin: elle çekimde her kare tutmaz.']];
+$('steps').innerHTML=steps.map(([t,d])=>`<li><b>${t}</b>${d}</li>`).join('');
+
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('cp').textContent='Kopyalandı'}catch(e){$('cp').textContent='Kopyalanamadı, elle seçin'}setTimeout(()=>$('cp').textContent='Kodu kopyala',2000)});
+
+update();setTimeout(play,600);
+}
+</script>
+</body>
+</html>
