@@ -1,0 +1,21 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "UL2V6DD422.com.serhatonal.ikimo"
+        ],
+        "components": [
+          {
+            "/": "/ikimo/k",
+            "comment": "Davet karşılama (eğik çizgisiz)"
+          },
+          {
+            "/": "/ikimo/k/*",
+            "comment": "Davet: /ikimo/k/?c=KOD ve /ikimo/k/KOD"
+          }
+        ]
+      }
+    ]
+  }
+}
