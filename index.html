@@ -125,17 +125,17 @@
 
   <main id="games">
     <noscript>
-      <p><a href="https://apps.apple.com/app/id6836513717">Pengolo</a> ·
-         <a href="https://apps.apple.com/app/id6835037269">Echo Trail</a> ·
-         <a href="https://apps.apple.com/app/id6826594178">Say It Backwards / Tersten</a> ·
-         <a href="https://apps.apple.com/app/id6832294518">Play Train / Oyun Treni</a> ·
-         <a href="https://apps.apple.com/app/id6799511277">Football Kids Quiz</a></p>
+      <p><a href="https://apps.apple.com/app/id6836513717" target="_blank" rel="noopener">Pengolo</a> ·
+         <a href="https://apps.apple.com/app/id6835037269" target="_blank" rel="noopener">Echo Trail</a> ·
+         <a href="https://apps.apple.com/app/id6826594178" target="_blank" rel="noopener">Say It Backwards / Tersten</a> ·
+         <a href="https://apps.apple.com/app/id6832294518" target="_blank" rel="noopener">Play Train / Oyun Treni</a> ·
+         <a href="https://apps.apple.com/app/id6799511277" target="_blank" rel="noopener">Football Kids Quiz</a></p>
     </noscript>
   </main>
 
   <footer>
     <span data-t="footer">All games on the App Store:</span>
-    <a href="https://apps.apple.com/developer/serhat-onal/id6799511279">Serhat Onal</a>
+    <a href="https://apps.apple.com/developer/serhat-onal/id6799511279" target="_blank" rel="noopener">Serhat Onal</a>
   </footer>
 </div>
 
@@ -272,11 +272,11 @@
 
       var links = '';
       if (g.ios) {
-        links += '<a class="badge" href="' + g.ios + '" aria-label="' + esc(t.appStore + ': ' + name) + '">' +
+        links += '<a class="badge" href="' + g.ios + '" target="_blank" rel="noopener" aria-label="' + esc(t.appStore + ': ' + name) + '">' +
                  '<img src="assets/appstore-badge-' + lang + '.svg" alt="' + esc(t.appStore) + '"></a>';
       }
       if (g.android) {
-        links += '<a class="btn play" href="' + g.android + '">' + PLAY_ICON + esc(t.play) + '</a>';
+        links += '<a class="btn play" href="' + g.android + '" target="_blank" rel="noopener">' + PLAY_ICON + esc(t.play) + '</a>';
       } else if (g.androidSoon) {
         links += '<span class="btn disabled">' + PLAY_ICON + esc(t.playSoon) + '</span>';
       }
